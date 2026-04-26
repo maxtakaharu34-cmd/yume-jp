@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<meta name="theme-color" content="#1e1b4b" />
+<title>夢日記</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+P+One&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:system-ui,sans-serif;color:#fff;background:radial-gradient(800px 500px at 50% 20%,rgba(168,116,224,.4),transparent 70%),linear-gradient(180deg,#1e1b4b,#0f0a1f);touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100dvh;padding:14px;gap:10px;max-width:480px;margin:0 auto}
+.title{font-family:"Mochiy Pop P One",sans-serif;font-size:24px;color:#ffe066;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;text-shadow:3px 3px 0 #a874e0;text-align:center;margin:6px 0}
+.input-card{background:rgba(0,0,0,.4);border:2px solid #a874e0;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.input-card label{font-size:11px;color:#a874e0;font-weight:bold}
+.input-card textarea{background:rgba(255,255,255,.1);border:2px solid #a874e0;color:#fff;border-radius:10px;padding:10px;font-size:14px;font-family:inherit;resize:none;min-height:80px}
+.input-card .row{display:flex;gap:6px;flex-wrap:wrap}
+.input-card .row button{background:rgba(255,255,255,.1);border:2px solid #a874e0;color:#fff;padding:6px 10px;font-size:11px;border-radius:999px;cursor:pointer;font-family:inherit}
+.input-card .row button.on{background:#a874e0;color:#fff}
+.go{background:#a874e0;color:#fff;border:3px solid #fff;padding:12px;font-family:"Mochiy Pop P One",sans-serif;font-size:14px;border-radius:12px;cursor:pointer}
+.list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.entry{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);border-radius:10px;padding:10px;font-size:12px;line-height:1.6}
+.entry .h{display:flex;justify-content:space-between;font-size:10px;color:#ffe066;margin-bottom:4px}
+.entry .em{font-size:18px;margin-right:6px}
+.entry .interp{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(168,116,224,.3);font-size:11px;color:#ffe066;line-height:1.7}
+.entry .x{float:right;background:transparent;border:0;color:#ef4444;cursor:pointer;font-size:14px}
+.empty{text-align:center;opacity:.5;padding:30px 10px;font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div id="app">
+<h1 class="title">夢日記 🌙</h1>
+<div class="input-card">
+  <label>気分</label>
+  <div class="row" id="moods">
+    <button data-m="😀" class="on">😀 楽しい</button>
+    <button data-m="😱">😱 怖い</button>
+    <button data-m="😢">😢 悲しい</button>
+    <button data-m="🤔">🤔 不思議</button>
+    <button data-m="🥰">🥰 幸せ</button>
+    <button data-m="😴">😴 普通</button>
+  </div>
+  <label>夢の内容</label>
+  <textarea id="txt" placeholder="どんな夢だった？タグ付け推奨：[飛ぶ][落ちる][追われる][試験][元カレ][水]など" maxlength="500"></textarea>
+  <button class="go" id="btn-add">📖 記録 + 解釈</button>
+</div>
+<div class="list" id="list"></div>
+</div>
+<script>
+(()=>{
+'use strict';
+const KEY='yume_jp_v1';
+const TAGS={
+'飛':'自由・解放への憧れ。現実を変えたい願望',
+'落':'コントロールを失う不安。自信のゆらぎ',
+'追':'プレッシャーやストレスから逃げたい気持ち',
+'試':'評価への不安。完璧主義の現れ',
+'元':'未練ではなく過去への決着のサイン',
+'水':'感情の流れ。心理状態が大きく動いている',
+'歯':'自信の喪失。コミュニケーション不安',
+'死':'生まれ変わりや変化のサイン。怖くない',
+'家':'自己や心の状態。安心の象徴',
+'車':'人生の方向性をコントロールしたい',
+'子':'純粋さや過去の自分との対話',
+'蛇':'恐れ・警戒。だが幸運の予兆でもある',
+'空':'高い理想や視点の広がり',
+'海':'無意識の世界。深い感情',
+'火':'情熱・エネルギー。怒りの表れ',
+'血':'生命力。あるいは喪失感',
+'人':'自分の中にある対人関係のコピー',
+'金':'価値観や自分の能力の象徴',
+'食':'欲求の充足。エネルギー補給',
+'雨':'感情の浄化や涙のリリース'
+};
+const $=(id)=>document.getElementById(id);
+let state=JSON.parse(localStorage.getItem(KEY)||'[]');
+let mood='😀';
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function interpret(text){
+  const matches=[];
+  for(const [k,v] of Object.entries(TAGS))if(text.includes(k))matches.push({k,v});
+  if(matches.length===0)return'特定のシンボルは検出できなかった。記憶に残った場面に注目してみよう。';
+  return matches.slice(0,3).map(m=>`「${m.k}」→ ${m.v}`).join(' / ');
+}
+function render(){
+  const l=$('list');while(l.firstChild)l.removeChild(l.firstChild);
+  if(state.length===0){
+    const e=document.createElement('div');e.className='empty';e.textContent='夢を記録すると\nシンボルから解釈してくれるよ 🌙';l.appendChild(e);return;
+  }
+  state.forEach((e,i)=>{
+    const d=document.createElement('div');d.className='entry';
+    const h=document.createElement('div');h.className='h';
+    const em=document.createElement('span');em.className='em';em.textContent=e.m;
+    const ts=document.createElement('span');ts.textContent=new Date(e.ts).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const x=document.createElement('button');x.className='x';x.textContent='✕';x.addEventListener('click',()=>{state.splice(i,1);save();render()});
+    h.appendChild(em);h.appendChild(ts);h.appendChild(x);
+    const body=document.createElement('div');body.textContent=e.t;
+    const interp=document.createElement('div');interp.className='interp';interp.textContent='💭 '+e.i;
+    d.appendChild(h);d.appendChild(body);d.appendChild(interp);
+    l.appendChild(d);
+  });
+}
+function add(){
+  const t=$('txt').value.trim();if(!t)return;
+  state.unshift({m:mood,t,i:interpret(t),ts:Date.now()});
+  $('txt').value='';save();render();beep(660,.1);
+}
+let ac=null;const en=()=>{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+const beep=(f,d,t='triangle',g=.1)=>{const a=en();const o=a.createOscillator();const gn=a.createGain();o.type=t;o.frequency.value=f;gn.gain.value=g;gn.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(gn).connect(a.destination);o.start();o.stop(a.currentTime+d)};
+document.querySelectorAll('#moods button').forEach(b=>b.addEventListener('click',()=>{
+  mood=b.dataset.m;document.querySelectorAll('#moods button').forEach(x=>x.classList.toggle('on',x===b));
+}));
+$('btn-add').addEventListener('click',()=>{en();add()});
+render();
+})();
+</script>
+</body>
+</html>
